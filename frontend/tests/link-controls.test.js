@@ -15,7 +15,7 @@ let wrapper;
 afterEach(() => { wrapper?.unmount(); document.body.innerHTML = ""; });
 
 async function openPlanner(options = {}) {
-	const rows = ["A", "B", "C"].map((name) => ({ name, subject: `Task ${name}`, duration: 1, exp_start_date: "2026-10-10 08:30:00", exp_end_date: "2026-10-12 17:00:00" }));
+	const rows = options.rows || ["A", "B", "C"].map((name) => ({ name, subject: `Task ${name}`, duration: 1, exp_start_date: "2026-10-10 08:30:00", exp_end_date: "2026-10-12 17:00:00" }));
 	let dependencies = options.dependencies || [];
 	const call = vi.fn(({ method, args, callback, error }) => {
 		if (options.fail && method.endsWith("link_tasks")) { error(new Error("Permission denied")); return; }
@@ -107,6 +107,47 @@ describe("Link and Unlink controls", () => {
 		await wrapper.get(".planner-link").trigger("click");
 		await flushPromises();
 		expect(wrapper.get(".planner-action-result").text()).toContain("Link failed: Permission denied");
+	});
+
+
+	it("switches to the chronological Gantt without reloading or changing the grid's selection and order", async () => {
+		const rows = [
+			{ name: "A", subject: "Task A", is_group: 1, exp_start_date: "2026-10-20", exp_end_date: "2026-11-01" },
+			{ name: "B", subject: "Task B", parent_task: "A", exp_start_date: "2026-10-01", exp_end_date: "2026-10-02" },
+			{ name: "C", subject: "Task C", exp_start_date: "2026-10-10", exp_end_date: "2026-10-10", is_milestone: 1 },
+			{ name: "D", subject: "Task D" },
+		];
+		const call = await openPlanner({ rows });
+		await wrapper.get('input[aria-label="Select Task A"]').setValue(true);
+		await wrapper.get('input[aria-label="Select Task C"]').setValue(true);
+		const ganttButton = wrapper.findAll(".planner-view-switch button")[1];
+		await ganttButton.trigger("click");
+		const gantt = wrapper.get(".planner-gantt");
+		const order = () => gantt.findAll("tbody tr").map((row) => row.attributes("data-task-name"));
+		expect(ganttButton.attributes("aria-pressed")).toBe("true");
+		expect(order()).toEqual(["B", "C", "A", "D"]);
+		expect(gantt.get('[data-task-name="C"] .is-milestone').exists()).toBe(true);
+		expect(gantt.get('[data-task-name="D"]').text()).toContain("No start date");
+		expect(gantt.get('[data-task-name="A"]').classes()).toContain("is-selected");
+		expect(gantt.get('[data-task-name="B"] a').attributes("href")).toBe("/desk/task/B");
+		expect(wrapper.get(".project-planner-grid").isVisible()).toBe(false);
+		await gantt.get('select[aria-label="Gantt order"]').setValue("hierarchical");
+		expect(order()).toEqual(["A", "B", "C", "D"]);
+		await gantt.get('select[aria-label="Gantt order"]').setValue("chronological");
+		expect(order()).toEqual(["B", "C", "A", "D"]);
+		await wrapper.findAll(".planner-view-switch button")[0].trigger("click");
+		expect(wrapper.get(".project-planner-grid").isVisible()).toBe(true);
+		expect(wrapper.get('input[aria-label="Select Task A"]').element.checked).toBe(true);
+		expect(wrapper.get('input[aria-label="Select Task C"]').element.checked).toBe(true);
+		expect(wrapper.get(".planner-link").attributes("disabled")).toBeUndefined();
+		expect(wrapper.findAll(".project-planner-grid tbody tr").map((row) => row.get("a").text())).toEqual(["Task A", "Task B", "Task C", "Task D"]);
+		expect(call).toHaveBeenCalledTimes(1);
+		await wrapper.get(".planner-link").trigger("click");
+		await flushPromises();
+		expect(call).toHaveBeenCalledWith(expect.objectContaining({
+			method: "project_planner.api.link_tasks",
+			args: expect.objectContaining({ tasks: ["A", "C"] }),
+		}));
 	});
 
 	it("renders clickable task and both dependency columns before dates, with no time", async () => {

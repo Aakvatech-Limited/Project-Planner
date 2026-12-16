@@ -9,6 +9,7 @@ It is intended for project managers and delivery teams who need to organize task
 - A Desk-based planning interface for ERPNext projects.
 - Project selection through the standard Project Link search.
 - Task hierarchy grid with multi-selection and Link / Unlink / Refresh actions.
+- Read-only Gantt Chart view with chronological ordering, an optional hierarchy order, planned date bars and milestone markers.
 - Four dependency relationships: Finish-to-Start (FS), Start-to-Start (SS), Finish-to-Finish (FF), and Start-to-Finish (SF).
 - Lead and lag inputs and visible predecessor relationships.
 - Editable duration in days, saved row sequence within sibling tasks, and task insertion/deletion through Desk dialogs.
@@ -38,6 +39,12 @@ The app extends ERPNext; it does not replace ERPNext's standard project manageme
 6. Refresh and review the updated relationships.
 
 The exact scheduling side effects depend on the installed app revision and ERPNext Task controller behavior; validate them in a test site before relying on automatic date propagation.
+
+### Reviewing the Gantt chart
+
+Open **Project Planner**, select a Project, then click **Gantt Chart** beside **Refresh**. The earliest expected start date appears first by default. Tasks with the same start date sort by finish date and Task ID; tasks without a valid start date appear last. Choose **Hierarchy** from the Order selector to review the saved parent-child sequence instead.
+
+The timeline shows planned dates, including tasks outside the Project's expected dates, and uses actual calendar-month lengths. A diamond marks a milestone or a same-day task. An incomplete or invalid date range is labelled rather than drawn as a duration. Task names link to the native Task form. Scroll inside the chart to review longer schedules. Use **Task Grid** to resume editing or linking; view switching does not save data or alter selections, dependencies or the grid sequence. Refresh retrieves the current schedule from ERPNext.
 
 ## Important dependency convention
 
@@ -150,7 +157,7 @@ The app also calls `project_planner.custom_fields.execute` from `after_install` 
 
 ## Roadmap
 
-Potential future enhancements include indent/outdent, milestones, baselines, zoom controls, and a synchronized Gantt pane. These are **roadmap ideas**, not guaranteed current features.
+Potential future enhancements include indent/outdent, baselines, zoom controls, and a synchronized split-pane grid and timeline. These are **roadmap ideas**, not guaranteed current features.
 
 ## Security and operational considerations
 

@@ -14,9 +14,14 @@
 				@click="loadPlan()"
 			/>
 
+			<div class="planner-view-switch" role="group" aria-label="Planner view">
+				<button type="button" class="btn btn-sm" :class="activeView === 'tasks' ? 'btn-primary' : 'btn-default'" :aria-pressed="activeView === 'tasks'" @click="activeView = 'tasks'">Task Grid</button>
+				<button type="button" class="btn btn-sm" :class="activeView === 'gantt' ? 'btn-primary' : 'btn-default'" :aria-pressed="activeView === 'gantt'" @click="activeView = 'gantt'">Gantt Chart</button>
+			</div>
+
 			<div class="mx-1 hidden h-8 w-px bg-outline-gray-2 md:block" />
 
-			<div class="planner-dependency-actions flex w-full flex-wrap items-end gap-2">
+			<div v-show="activeView === 'tasks'" class="planner-dependency-actions flex w-full flex-wrap items-end gap-2">
 			<button class="btn btn-primary btn-sm planner-link" :disabled="selectedTasks.length < 2 || busy || loading" @click="linkSelected">Link</button>
 			<button class="btn btn-default btn-sm planner-unlink" :disabled="selectedTasks.length < 2 || busy || loading" @click="unlinkSelected">Unlink</button>
 			<Button label="Add Row" :disabled="!project || busy || loading" @click="insertRow()" />
@@ -42,7 +47,7 @@
 
 			</div>
 
-			<div class="ml-auto flex items-center gap-2">
+			<div v-show="activeView === 'tasks'" class="ml-auto flex items-center gap-2">
 				<Badge v-if="selectedTasks.length" :label="selectedTasks.length + ' selected'" />
 				<Button
 					label="Clear"
@@ -67,19 +72,19 @@
 			</span>
 		</div>
 
-		<p class="px-1 text-sm text-ink-gray-6" role="status">
+		<p v-show="activeView === 'tasks'" class="px-1 text-sm text-ink-gray-6" role="status">
 			Select at least two task checkboxes. Link creates a chain in grid order;
 			Unlink removes existing dependencies between the selected tasks, in either direction.
 		</p>
 
-		<div class="planner-scheduling-notice rounded-md border px-3 py-2 text-sm">
+		<div v-show="activeView === 'tasks'" class="planner-scheduling-notice rounded-md border px-3 py-2 text-sm">
 			<strong>Dependencies affect scheduling.</strong>
 			Saving a dependency runs ERPNext Task validation and scheduling hooks, which can change task start/finish dates and times.
 			Existing links are left unchanged. Unlink does not restore previous dates.
 			Dependency type and lag/lead scheduling depends on the installed scheduling hooks.
 		</div>
 
-		<div v-if="actionResult" class="planner-action-result rounded-md border px-3 py-2 text-sm" :class="{ 'is-error': actionResult.error }" role="status" aria-live="polite">
+		<div v-if="actionResult && activeView === 'tasks'" class="planner-action-result rounded-md border px-3 py-2 text-sm" :class="{ 'is-error': actionResult.error }" role="status" aria-live="polite">
 			<strong>{{ actionResult.message }}</strong>
 			<p v-if="actionResult.scheduleMessage">{{ actionResult.scheduleMessage }}</p>
 			<ul v-if="actionResult.details?.length">
@@ -90,7 +95,7 @@
 			</ul>
 		</div>
 
-		<div v-if="selectedTasks.length" class="rounded-md border bg-surface-gray-1 px-3 py-2 text-sm">
+		<div v-if="selectedTasks.length && activeView === 'tasks'" class="rounded-md border bg-surface-gray-1 px-3 py-2 text-sm">
 			<span class="font-medium">Link sequence (grid order):</span>
 			<span v-for="(task, index) in selectedTasks" :key="task.name">
 				<span v-if="index" class="mx-2 text-ink-gray-5">→</span>
@@ -100,7 +105,18 @@
 
 		</div>
 
-		<div class="project-planner-grid" tabindex="0" role="region" aria-label="Project task grid">
+		<ProjectGantt
+			v-if="activeView === 'gantt'"
+			:project="projectData?.name === project ? projectData : null"
+			:tasks="projectData?.name === project ? tasks : []"
+			:hierarchy="projectData?.name === project ? orderedTasks : []"
+			:selected="selected"
+			:loading="loading"
+			:task-url="taskUrl"
+			:format-date="displayDate"
+		/>
+
+		<div v-show="activeView === 'tasks'" class="project-planner-grid" tabindex="0" role="region" aria-label="Project task grid">
 			<div v-if="loading" class="p-10 text-center text-ink-gray-5">Loading project plan…</div>
 			<div v-else-if="!project" class="p-10 text-center text-ink-gray-5">
 				Select a project to begin planning.
@@ -199,12 +215,14 @@ import { computed, reactive, ref, watch } from "vue";
 import { Badge, Button, Checkbox, FormControl } from "frappe-ui";
 import { deskCall } from "./deskApi";
 import ProjectLink from "./components/ProjectLink.vue";
+import ProjectGantt from "./components/ProjectGantt.vue";
 import { usePlannerViewport } from "./usePlannerViewport";
 
 const plannerElement = ref(null);
 const plannerHeight = usePlannerViewport(plannerElement);
 
 const project = ref("");
+const activeView = ref("tasks");
 const projectData = ref(null);
 const tasks = ref([]);
 const dependencies = ref([]);
