@@ -122,3 +122,75 @@
 	outline: 2px solid var(--border-primary, var(--text-color));
 	outline-offset: -2px;
 }
+
+/* The read-only Gantt shares the planner's viewport and Desk theme. */
+.planner-view-switch { display: flex; flex-wrap: wrap; gap: 4px; }
+.planner-gantt {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+	gap: 8px;
+}
+.planner-gantt-toolbar, .planner-gantt-order, .planner-gantt-legend {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.planner-gantt-order select { width: auto; max-width: 100%; }
+.planner-gantt-legend { margin-left: auto; font-size: var(--text-xs, 12px); }
+.planner-gantt-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.planner-gantt-legend-bar { width: 20px; height: 8px; background: var(--blue-500, #2563eb); border-radius: 2px; }
+.planner-gantt-legend-milestone { width: 9px; height: 9px; background: var(--blue-500, #2563eb); transform: rotate(45deg); }
+.planner-gantt-scroll {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--card-bg);
+}
+.planner-gantt-scroll:focus-visible { outline: 2px solid var(--border-primary, var(--text-color)); outline-offset: -2px; }
+.planner-gantt-table {
+	--gantt-label-width: 340px;
+	table-layout: fixed;
+	width: calc(var(--gantt-label-width) + var(--gantt-axis-width));
+	min-width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.planner-gantt-label-col { width: var(--gantt-label-width); }
+.planner-gantt-table th, .planner-gantt-table td { border-bottom: 1px solid var(--border-color); }
+.planner-gantt-table thead th { position: sticky; top: 0; z-index: 2; background: var(--fg-color); font-weight: 600; }
+.planner-gantt-table .planner-gantt-label {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--card-bg, var(--fg-color));
+	border-right: 1px solid var(--border-color);
+	padding: 8px 12px;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.planner-gantt-table thead .planner-gantt-label { z-index: 3; background: var(--fg-color); }
+.planner-gantt-table tbody .planner-gantt-label { font-weight: 400; }
+.planner-gantt-dates, .planner-gantt-empty { font-size: var(--text-xs, 12px); color: var(--text-muted); }
+.planner-gantt-axis { padding: 0; }
+.planner-gantt-months { display: flex; }
+.planner-gantt-months > span { flex: 0 0 auto; border-right: 1px solid var(--border-color); text-align: center; padding: 8px 2px; white-space: nowrap; }
+.planner-gantt-track { position: relative; height: 48px; padding: 0; }
+.planner-gantt-track.has-calendar { background-image: var(--gantt-grid-lines); }
+.planner-gantt-empty { padding: 8px 12px; }
+.planner-gantt-mark { position: absolute; top: 50%; transform: translateY(-50%); height: 14px; background: var(--blue-500, #2563eb); border-radius: 3px; }
+.planner-gantt-mark.is-group { height: 8px; border-radius: 0; }
+.planner-gantt-mark.is-milestone { width: 12px; height: 12px; border-radius: 1px; transform: translate(-50%, -50%) rotate(45deg); }
+.planner-gantt-table tr.is-selected > * { background-color: var(--control-bg); }
+@media (max-width: 640px) {
+	.planner-gantt-table { --gantt-label-width: 190px; }
+	.planner-gantt-legend { margin-left: 0; }
+}
